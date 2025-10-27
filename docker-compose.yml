@@ -1,0 +1,74 @@
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:16-alpine
+    container_name: pokedex-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: pokemons
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - pokedex-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Backend API
+  api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    container_name: pokedex-api
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/pokemons
+      PORT: 3000
+      API_PREFIX: api
+      API_VERSION: v1
+      CORS_ORIGIN: http://localhost:8080
+      POKEAPI_BASE_URL: https://pokeapi.co/api/v2
+      DEFAULT_PAGE_SIZE: 20
+      MAX_PAGE_SIZE: 100
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - pokedex-network
+    volumes:
+      - ./api/prisma:/app/prisma
+      - ~/Downloads:/mnt/downloads:ro
+    command: sh -c "npx prisma migrate deploy && npm run start:prod"
+
+  # Frontend
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: pokedex-frontend
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
+    networks:
+      - pokedex-network
+    environment:
+      VITE_API_URL: http://localhost:3000/api
+
+networks:
+  pokedex-network:
+    driver: bridge
+
+volumes:
+  postgres_data:
+    driver: local
