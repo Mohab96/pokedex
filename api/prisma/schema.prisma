@@ -1,0 +1,176 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../node_modules/generated"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Pokemon {
+  id      Int     @id @default(autoincrement())
+  name    String  @unique
+  height  Int?
+  weight  Int?
+  order   Int?
+  species String?
+
+  spriteFrontDefault     String?
+  spriteFrontFemale      String?
+  spriteFrontShiny       String?
+  spriteFrontShinyFemale String?
+  spriteBackDefault      String?
+  spriteBackFemale       String?
+  spriteBackShiny        String?
+  spriteBackShinyFemale  String?
+
+  form String?
+
+  abilities PokemonAbility[]
+  types     PokemonType[]
+  stats     PokemonStat[]
+  moves     PokemonMove[]
+
+  teamPokemons TeamPokemon[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([name])
+  @@index([id])
+}
+
+model Type {
+  id   Int    @id @default(autoincrement())
+  name String @unique
+
+  pokemon PokemonType[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([name])
+}
+
+model PokemonType {
+  id        Int @id @default(autoincrement())
+  pokemonId Int
+  typeId    Int
+  slot      Int
+
+  pokemon Pokemon @relation(fields: [pokemonId], references: [id], onDelete: Cascade)
+  type    Type    @relation(fields: [typeId], references: [id], onDelete: Cascade)
+
+  @@unique([pokemonId, slot])
+  @@index([pokemonId])
+  @@index([typeId])
+}
+
+model Ability {
+  id   Int    @id @default(autoincrement())
+  name String @unique
+
+  pokemon PokemonAbility[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model PokemonAbility {
+  id        Int     @id @default(autoincrement())
+  pokemonId Int
+  abilityId Int
+  isHidden  Boolean @default(false)
+  slot      Int
+
+  pokemon Pokemon @relation(fields: [pokemonId], references: [id], onDelete: Cascade)
+  ability Ability @relation(fields: [abilityId], references: [id], onDelete: Cascade)
+
+  @@unique([pokemonId, slot])
+  @@index([pokemonId])
+  @@index([abilityId])
+}
+
+model Stat {
+  id   Int    @id @default(autoincrement())
+  name String @unique
+
+  pokemonStats PokemonStat[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model PokemonStat {
+  id        Int @id @default(autoincrement())
+  pokemonId Int
+  statId    Int
+  baseStat  Int
+  effort    Int
+
+  pokemon Pokemon @relation(fields: [pokemonId], references: [id], onDelete: Cascade)
+  stat    Stat    @relation(fields: [statId], references: [id], onDelete: Cascade)
+
+  @@unique([pokemonId, statId])
+  @@index([pokemonId])
+  @@index([statId])
+}
+
+model Move {
+  id   Int    @id @default(autoincrement())
+  name String @unique
+
+  pokemon PokemonMove[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model PokemonMove {
+  id              Int     @id @default(autoincrement())
+  pokemonId       Int
+  moveId          Int
+  levelLearnedAt  Int     @default(0)
+  moveLearnMethod String?
+  versionGroup    String?
+
+  pokemon Pokemon @relation(fields: [pokemonId], references: [id], onDelete: Cascade)
+  move    Move    @relation(fields: [moveId], references: [id], onDelete: Cascade)
+
+  @@index([pokemonId])
+  @@index([moveId])
+}
+
+model Team {
+  id   Int    @id @default(autoincrement())
+  name String
+
+  pokemons TeamPokemon[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model TeamPokemon {
+  id        Int @id @default(autoincrement())
+  teamId    Int
+  pokemonId Int
+  position  Int
+
+  team    Team    @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  pokemon Pokemon @relation(fields: [pokemonId], references: [id], onDelete: Cascade)
+
+  addedAt DateTime @default(now())
+
+  @@unique([teamId, position])
+  @@unique([teamId, pokemonId])
+  @@index([teamId])
+  @@index([pokemonId])
+}
